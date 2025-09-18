@@ -505,9 +505,15 @@ async def start_interview(job_id: str, user_id: str = "default_user"):
         
         await db.interview_sessions.insert_one(session.dict())
         
+        # Clean questions_data to remove any MongoDB ObjectId references
+        clean_questions = []
+        for q in questions_data:
+            clean_q = {k: v for k, v in q.items() if k != "_id"}
+            clean_questions.append(clean_q)
+        
         return {
             "session_id": session.id,
-            "questions": questions_data,
+            "questions": clean_questions,
             "current_question": 0
         }
     except Exception as e:
