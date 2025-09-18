@@ -784,10 +784,10 @@ async def join_group_discussion(room_code: str, user_id: str = "default_user"):
 async def get_user_analytics(user_id: str = "default_user"):
     try:
         # Get all interview responses for user
-        sessions = await db.interview_sessions.find({"user_id": user_id}).to_list(100)
+        sessions = await db.interview_sessions.find({"user_id": user_id}, {"_id": 0}).to_list(100)
         session_ids = [s["id"] for s in sessions]
         
-        responses = await db.interview_responses.find({"session_id": {"$in": session_ids}}).to_list(1000)
+        responses = await db.interview_responses.find({"session_id": {"$in": session_ids}}, {"_id": 0}).to_list(1000)
         
         if not responses:
             return UserAnalytics(user_id=user_id)
