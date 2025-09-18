@@ -465,7 +465,7 @@ async def get_job_descriptions(user_id: str = "default_user"):
 async def start_interview(job_id: str, user_id: str = "default_user"):
     try:
         # Get job description
-        job = await db.job_descriptions.find_one({"id": job_id})
+        job = await db.job_descriptions.find_one({"id": job_id}, {"_id": 0})
         if not job:
             raise HTTPException(status_code=404, detail="Job description not found")
         
