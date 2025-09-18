@@ -83,7 +83,7 @@ try:
         "text2text-generation",
         model="microsoft/DialoGPT-medium",
         tokenizer="microsoft/DialoGPT-medium",
-        use_auth_token=hf_token
+        token=hf_token
     )
     logger.info("Question generator loaded")
 except Exception as e:
@@ -95,7 +95,7 @@ try:
     emotion_classifier = pipeline(
         "text-classification",
         model="j-hartmann/emotion-english-distilroberta-base",
-        use_auth_token=hf_token
+        token=hf_token
     )
     logger.info("Emotion classifier loaded")
 except Exception as e:
@@ -107,7 +107,7 @@ try:
     confidence_analyzer = pipeline(
         "text-classification",
         model="nlptown/bert-base-multilingual-uncased-sentiment",
-        use_auth_token=hf_token
+        token=hf_token
     )
     logger.info("Confidence analyzer loaded")
 except Exception as e:
