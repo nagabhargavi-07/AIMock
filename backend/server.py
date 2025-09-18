@@ -757,7 +757,7 @@ async def create_group_discussion(
 @api_router.post("/group-discussions/join")
 async def join_group_discussion(room_code: str, user_id: str = "default_user"):
     try:
-        discussion = await db.group_discussions.find_one({"room_code": room_code})
+        discussion = await db.group_discussions.find_one({"room_code": room_code}, {"_id": 0})
         if not discussion:
             raise HTTPException(status_code=404, detail="Room not found")
         
