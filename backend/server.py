@@ -408,17 +408,32 @@ def calculate_ats_score(resume_text: str, job_description: str) -> Dict:
         return {"ats_score": 0.0, "matched_keywords": [], "missing_keywords": [], "suggestions": ["Error analyzing resume"]}
 
 async def extract_text_from_pdf(file_content: bytes) -> str:
-    """Extract text from PDF file"""
+    """Extract text from PDF file with error handling"""
     try:
         pdf_file = BytesIO(file_content)
         reader = PdfReader(pdf_file)
         text = ""
         for page in reader.pages:
-            text += page.extract_text()
-        return text
+            page_text = page.extract_text()
+            if page_text:
+                text += page_text + "\n"
+        
+        # If PyPDF2 fails or returns empty text, try alternative approach
+        if not text.strip():
+            # Fallback: treat as plain text if PDF parsing fails
+            try:
+                text = file_content.decode('utf-8', errors='ignore')
+            except:
+                text = ""
+        
+        return text.strip()
     except Exception as e:
         logger.error(f"Error extracting PDF text: {e}")
-        return ""
+        # Fallback: try to decode as plain text
+        try:
+            return file_content.decode('utf-8', errors='ignore').strip()
+        except:
+            return ""
 
 async def extract_text_from_docx(file_content: bytes) -> str:
     """Extract text from DOCX file"""
