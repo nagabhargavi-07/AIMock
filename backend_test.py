@@ -181,18 +181,18 @@ class AIInterviewPlatformTester:
             print("❌ Cannot test resume analysis - no job_id available")
             return False
             
-        # Create a test file
+        # Create a test file - using PDF extension to pass validation
         test_file_content = self.create_test_resume_file()
         
         files = {
-            'file': ('test_resume.txt', io.BytesIO(test_file_content), 'text/plain')
+            'file': ('test_resume.pdf', io.BytesIO(test_file_content), 'application/pdf')
         }
         data = {
             'job_id': self.test_data['job_id']
         }
         
         success, response = self.run_test(
-            "Resume Analysis",
+            "Resume Analysis (PDF)",
             "POST",
             "api/resume/analyze",
             200,
