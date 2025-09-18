@@ -655,7 +655,7 @@ async def analyze_resume(
 ):
     try:
         # Get job description
-        job = await db.job_descriptions.find_one({"id": job_id})
+        job = await db.job_descriptions.find_one({"id": job_id}, {"_id": 0})
         if not job:
             raise HTTPException(status_code=404, detail="Job description not found")
         
@@ -668,18 +668,32 @@ async def analyze_resume(
             resume_text = await extract_text_from_pdf(file_content)
         elif file.filename.lower().endswith('.docx'):
             resume_text = await extract_text_from_docx(file_content)
+        elif file.filename.lower().endswith('.txt'):
+            # Handle plain text files
+            resume_text = file_content.decode('utf-8', errors='ignore')
         else:
-            raise HTTPException(status_code=400, detail="Unsupported file type. Please upload PDF or DOCX.")
+            raise HTTPException(status_code=400, detail="Unsupported file type. Please upload PDF, DOCX, or TXT.")
         
-        if not resume_text:
-            raise HTTPException(status_code=400, detail="Could not extract text from file")
+        # Fallback if no text extracted
+        if not resume_text or len(resume_text.strip()) < 10:
+            # Try to decode as plain text as last resort
+            try:
+                resume_text = file_content.decode('utf-8', errors='ignore')
+                if len(resume_text.strip()) < 10:
+                    raise HTTPException(status_code=400, detail="Could not extract meaningful text from file. Please ensure the file contains readable text.")
+            except:
+                raise HTTPException(status_code=400, detail="Could not extract text from file. Please try a different file format.")
         
         # Calculate ATS score
         ats_analysis = calculate_ats_score(resume_text, job["description"])
         
         # Calculate format and readability scores
         format_score = 0.8  # Default good format score
-        readability_score = textstat.flesch_reading_ease(resume_text) / 100
+        try:
+            readability_score = textstat.flesch_reading_ease(resume_text) / 100
+            readability_score = max(0.0, min(1.0, readability_score))
+        except:
+            readability_score = 0.7  # Default if calculation fails
         
         # Create analysis record
         analysis = ResumeAnalysis(
@@ -690,15 +704,17 @@ async def analyze_resume(
             missing_keywords=ats_analysis["missing_keywords"],
             suggestions=ats_analysis["suggestions"],
             format_score=format_score,
-            readability_score=max(0.0, min(1.0, readability_score))
+            readability_score=readability_score
         )
         
         await db.resume_analyses.insert_one(analysis.dict())
         
         return analysis
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error analyzing resume: {e}")
-        raise HTTPException(status_code=500, detail="Failed to analyze resume")
+        raise HTTPException(status_code=500, detail=f"Failed to analyze resume: {str(e)}")
 
 @api_router.get("/resume/history", response_model=List[ResumeAnalysis])
 async def get_resume_history(user_id: str = "default_user"):
