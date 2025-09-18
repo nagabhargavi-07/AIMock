@@ -527,35 +527,30 @@ async def start_interview(job_id: str, user_id: str = "default_user"):
         raise HTTPException(status_code=500, detail="Failed to start interview")
 
 @api_router.post("/interviews/submit-answer")
-async def submit_answer(
-    session_id: str,
-    question_id: str,
-    user_answer: str,
-    audio_transcript: Optional[str] = None
-):
+async def submit_answer(request: SubmitAnswerRequest):
     try:
         # Get session and question
-        session = await db.interview_sessions.find_one({"id": session_id}, {"_id": 0})
-        question = await db.interview_questions.find_one({"id": question_id}, {"_id": 0})
+        session = await db.interview_sessions.find_one({"id": request.session_id}, {"_id": 0})
+        question = await db.interview_questions.find_one({"id": request.question_id}, {"_id": 0})
         
         if not session or not question:
             raise HTTPException(status_code=404, detail="Session or question not found")
         
         # Analyze the answer
-        confidence_score = analyze_text_confidence(user_answer)
-        clarity_score = analyze_text_clarity(user_answer)
-        technical_accuracy = analyze_technical_accuracy(user_answer, question.get("expected_keywords", []))
+        confidence_score = analyze_text_confidence(request.user_answer)
+        clarity_score = analyze_text_clarity(request.user_answer)
+        technical_accuracy = analyze_technical_accuracy(request.user_answer, question.get("expected_keywords", []))
         
         # Sentiment analysis
         sentiment_score = 0.5
         emotion = "neutral"
         
         if sentiment_analyzer:
-            sentiment = sentiment_analyzer.polarity_scores(user_answer)
+            sentiment = sentiment_analyzer.polarity_scores(request.user_answer)
             sentiment_score = (sentiment['compound'] + 1) / 2  # Normalize to 0-1
         
         if emotion_classifier:
-            emotion_result = emotion_classifier(user_answer)
+            emotion_result = emotion_classifier(request.user_answer)
             emotion = emotion_result[0]['label'].lower()
         
         # Generate feedback
@@ -582,10 +577,10 @@ async def submit_answer(
         
         # Save response
         response = InterviewResponse(
-            session_id=session_id,
-            question_id=question_id,
-            user_answer=user_answer,
-            audio_transcript=audio_transcript,
+            session_id=request.session_id,
+            question_id=request.question_id,
+            user_answer=request.user_answer,
+            audio_transcript=request.audio_transcript,
             confidence_score=confidence_score,
             clarity_score=clarity_score,
             technical_accuracy=technical_accuracy,
@@ -598,7 +593,7 @@ async def submit_answer(
         
         # Update session
         await db.interview_sessions.update_one(
-            {"id": session_id},
+            {"id": request.session_id},
             {"$inc": {"current_question": 1}}
         )
         
