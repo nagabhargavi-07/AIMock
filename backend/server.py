@@ -508,8 +508,8 @@ async def submit_answer(
 ):
     try:
         # Get session and question
-        session = await db.interview_sessions.find_one({"id": session_id})
-        question = await db.interview_questions.find_one({"id": question_id})
+        session = await db.interview_sessions.find_one({"id": session_id}, {"_id": 0})
+        question = await db.interview_questions.find_one({"id": question_id}, {"_id": 0})
         
         if not session or not question:
             raise HTTPException(status_code=404, detail="Session or question not found")
