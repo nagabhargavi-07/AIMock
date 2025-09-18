@@ -719,7 +719,7 @@ async def analyze_resume(
 @api_router.get("/resume/history", response_model=List[ResumeAnalysis])
 async def get_resume_history(user_id: str = "default_user"):
     try:
-        analyses = await db.resume_analyses.find({"user_id": user_id}).sort("created_at", -1).to_list(50)
+        analyses = await db.resume_analyses.find({"user_id": user_id}, {"_id": 0}).sort("created_at", -1).to_list(50)
         return [ResumeAnalysis(**analysis) for analysis in analyses]
     except Exception as e:
         logger.error(f"Error fetching resume history: {e}")
