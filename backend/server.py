@@ -454,7 +454,7 @@ async def create_job_description(job_data: JobDescriptionCreate, user_id: str = 
 @api_router.get("/job-descriptions", response_model=List[JobDescription])
 async def get_job_descriptions(user_id: str = "default_user"):
     try:
-        jobs = await db.job_descriptions.find({"user_id": user_id}).to_list(100)
+        jobs = await db.job_descriptions.find({"user_id": user_id}, {"_id": 0}).to_list(100)
         return [JobDescription(**job) for job in jobs]
     except Exception as e:
         logger.error(f"Error fetching job descriptions: {e}")
