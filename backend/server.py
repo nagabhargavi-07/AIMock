@@ -231,6 +231,12 @@ class UserAnalytics(BaseModel):
     improvement_trend: List[Dict] = []
     last_updated: datetime = Field(default_factory=datetime.utcnow)
 
+class SubmitAnswerRequest(BaseModel):
+    session_id: str
+    question_id: str
+    user_answer: str
+    audio_transcript: Optional[str] = None
+
 # Utility Functions
 def analyze_text_confidence(text: str) -> float:
     """Analyze confidence based on text patterns"""
