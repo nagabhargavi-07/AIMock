@@ -590,7 +590,7 @@ async def submit_answer(
 @api_router.get("/interviews/{session_id}/results")
 async def get_interview_results(session_id: str):
     try:
-        responses = await db.interview_responses.find({"session_id": session_id}).to_list(100)
+        responses = await db.interview_responses.find({"session_id": session_id}, {"_id": 0}).to_list(100)
         
         if not responses:
             raise HTTPException(status_code=404, detail="Interview results not found")
